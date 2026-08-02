@@ -1,0 +1,33 @@
+name: Windows App RDP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Setup Windows User
+        run: |
+          $pass = ConvertTo-SecureString "Pass123456!!" -AsPlainText -Force
+          New-LocalUser -Name "User1" -Password $pass
+          Add-LocalGroupMember -Group "Administrators" -Member "User1"
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: Get IP and Port
+        run: |
+          Write-Host "Creating Public Tunnel..." -ForegroundColor Yellow
+          ssh -p 443 -R 0:localhost:3389 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 a.pinggy.io > pinggy.log 2>&1 &
+          Start-Sleep -Seconds 8
+          
+          $log = Get-Content pinggy.log -Raw
+          Write-Host "==========================================" -ForegroundColor Green
+          Write-Host "LOG DETAILS:" -ForegroundColor Yellow
+          Write-Host $log
+          Write-Host "==========================================" -ForegroundColor Green
+
+      - name: Keep Alive
+        run: |
+          while ($true) { Start-Sleep -Seconds 300 }
