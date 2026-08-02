@@ -16,16 +16,14 @@ jobs:
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
 
-      - name: Get IP and Port
+      - name: Download Pinggy & Connect
         run: |
-          Write-Host "Creating Public Tunnel..." -ForegroundColor Yellow
-          ssh -p 443 -R 0:localhost:3389 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 a.pinggy.io > pinggy.log 2>&1 &
-          Start-Sleep -Seconds 8
-          
-          $log = Get-Content pinggy.log -Raw
+          Invoke-WebRequest -Uri "https://pinggy.io/cli/pinggy-windows-amd64.exe" -OutFile "pinggy.exe"
+          Start-Process -FilePath ".\pinggy.exe" -ArgumentList "-p 443 -R 0:localhost:3389 a.pinggy.io" -RedirectStandardOutput "pinggy.log" -RedirectStandardError "pinggy_err.log"
+          Start-Sleep -Seconds 10
           Write-Host "==========================================" -ForegroundColor Green
-          Write-Host "LOG DETAILS:" -ForegroundColor Yellow
-          Write-Host $log
+          Write-Host "YOUR RDP ADDRESS & PORT:" -ForegroundColor Yellow
+          Get-Content pinggy.log | Select-String "tcp://"
           Write-Host "==========================================" -ForegroundColor Green
 
       - name: Keep Alive
