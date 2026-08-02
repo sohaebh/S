@@ -16,9 +16,21 @@ jobs:
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
 
-      - name: Connect Tunnel
+      - name: Download & Start Ngrok
         run: |
-          ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 0:localhost:3389 a.pinggy.io
+          Invoke-WebRequest -Uri "https://bin.equinox.io/c/bNyA1xQZYcd/ngrok-v3-stable-windows-amd64.zip" -OutFile "ngrok.zip"
+          Expand-Archive -Path "ngrok.zip" -DestinationPath "."
+          .\ngrok.exe authtoken "ئەمەی_تۆ_پەیست_بکە"
+          Start-Process -FilePath ".\ngrok.exe" -ArgumentList "tcp 3389"
+
+      - name: Get Address
+        run: |
+          Start-Sleep -Seconds 5
+          $response = Invoke-RestMethod -Uri "http://127.0.0.1:4040/api/tunnels"
+          $url = $response.tunnels[0].public_url
+          Write-Host "==========================================" -ForegroundColor Green
+          Write-Host "CONNECT ADDRESS: $url" -ForegroundColor Yellow
+          Write-Host "==========================================" -ForegroundColor Green
 
       - name: Keep Alive
         run: |
